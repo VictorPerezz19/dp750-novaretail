@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Databricks / bundle
+.databricks/
+.databrickscfg
+*.dbc
+
+# Secretos y configuración local (no versionar nunca)
+.env
+.env.*
+*.pem
+*.key
+secrets.*
+*token*
+
+# Datos generados y salidas locales
+data/
+*.csv
+*.parquet
+*.log
+
+# Editor / sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
