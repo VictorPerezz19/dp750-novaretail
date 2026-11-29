@@ -1,0 +1,109 @@
+# Declarative Automation Bundle (antes "Databricks Asset Bundle") de NovaRetail.
+#
+# Uso (requiere Databricks CLI >= 0.2xx y `databricks auth login`):
+#   databricks bundle validate -t dev
+#   databricks bundle deploy   -t dev
+#   databricks bundle run novaretail_pipeline -t dev --params dia=1
+#
+# No contiene host, tokens ni correos: el host sale del perfil de la CLI y el destinatario de las
+# alertas es el usuario que despliega (${workspace.current_user.userName}).
+bundle:
+  name: novaretail
+
+variables:
+  catalog:
+    description: Catálogo de Unity Catalog del entorno
+    default: retail_dev
+
+resources:
+  jobs:
+    novaretail_pipeline:
+      name: novaretail_pipeline_${bundle.target}
+      description: Pipeline medallion NovaRetail (generar, bronze, silver, gold, checks, alerta)
+      max_concurrent_runs: 1
+      queue:
+        enabled: true
+
+      # Parámetros del job: llegan a los notebooks como widgets del mismo nombre.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: dia
+          default: "0"
+
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
+
+      # Trigger por llegada de ficheros: definido pero en pausa (la tarea `generar` escribe en la
+      # misma ruta y relanzaría el pipeline en bucle). Actívalo si los ficheros los deja un sistema externo.
+      trigger:
+        pause_status: PAUSED
+        file_arrival:
+          url: /Volumes/${var.catalog}/landing/entrada/
+
+      tasks:
+        - task_key: generar
+          notebook_task:
+            notebook_path: ./notebooks/00_generador_datos.py
+
+        - task_key: bronze
+          depends_on:
+            - task_key: generar
+          max_retries: 1
+          min_retry_interval_millis: 30000
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze.py
+
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          notebook_task:
+            notebook_path: ./notebooks/03_silver.py
+
+        - task_key: gold
+          depends_on:
+            - task_key: silver
+          notebook_task:
+            notebook_path: ./notebooks/04_gold.py
+
+        - task_key: checks
+          depends_on:
+            - task_key: gold
+          notebook_task:
+            notebook_path: ./notebooks/05_checks.py
+
+        # Solo se ejecuta si alguna tarea anterior falla.
+        - task_key: alerta
+          run_if: AT_LEAST_ONE_FAILED
+          depends_on:
+            - task_key: generar
+            - task_key: bronze
+            - task_key: silver
+            - task_key: gold
+            - task_key: checks
+          notebook_task:
+            notebook_path: ./notebooks/99_alerta.py
+
+    novaretail_tests:
+      name: novaretail_tests_${bundle.target}
+      description: Puerta de calidad - pruebas unitarias con Spark real
+      tasks:
+        - task_key: pytest
+          notebook_task:
+            notebook_path: ./notebooks/09_tests.py
+
+targets:
+  # Desarrollo: recursos con prefijo de usuario y sin riesgo de pisar producción.
+  dev:
+    mode: development
+    default: true
+    variables:
+      catalog: retail_dev
+
+  # Producción: mismo código, otro catálogo. Ajusta permisos/run_as según el entorno real.
+  prod:
+    variables:
+      catalog: retail_prod
+    workspace:
+      root_path: ~/.bundle/${bundle.name}/${bundle.target}
