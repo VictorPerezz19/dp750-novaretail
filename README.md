@@ -122,7 +122,7 @@ Resultados observados durante el desarrollo:
 
 ## 7. Conclusiones
 
-- El diseño medallion con Unity Catalog permite trazabilidad de extremo a extremo, calidad medible (cuarentena con motivo) y un modelo analítico idempotente.
+- El diseño medallion con Unity Catalog permite trazabilidad de extremo a extremo.
 - Las reglas de seguridad a nivel de fila y columna se aplican en la propia tabla, no en las aplicaciones consumidoras.
 - Las mejoras de rendimiento dependen mucho del volumen y de la caché; con datos pequeños en serverless la diferencia es limitada.
 - **Limitaciones conocidas:** el trigger de llegada de ficheros se deja pausado para evitar bucles; el bundle se validó con la Databricks CLI v1.26.0 desde el terminal web del workspace (`databricks bundle validate -t dev` y `-t prod` → «Validation OK!») pero **no se ha desplegado** (`bundle deploy`); las pruebas con Spark solo se ejecutan en Databricks.
