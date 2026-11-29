@@ -126,7 +126,6 @@ Resultados observados durante el desarrollo:
 - Las reglas de seguridad a nivel de fila y columna se aplican en la propia tabla, no en las aplicaciones consumidoras.
 - Las mejoras de rendimiento dependen mucho del volumen y de la caché; con datos pequeños en serverless la diferencia es limitada.
 - **Limitaciones conocidas:** el trigger de llegada de ficheros se deja pausado para evitar bucles; el bundle se validó con la Databricks CLI v1.26.0 desde el terminal web del workspace (`databricks bundle validate -t dev` y `-t prod` → «Validation OK!») pero **no se ha desplegado** (`bundle deploy`); las pruebas con Spark solo se ejecutan en Databricks.
-- **Mejoras futuras:** Lakeflow Declarative Pipelines para bronze/silver, expectativas nativas, CI con GitHub Actions y un entorno `prod` real.
 
 ---
 
